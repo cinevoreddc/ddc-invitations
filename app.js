@@ -13,7 +13,7 @@ async function rpc(name,args){const {data,error}=await db.rpc(name,args);if(erro
 async function checked(p){const {data,error}=await p;if(error)throw Error(error.message);return data}
 function fail(err){toast(err.message||String(err))}
 function link(g){return location.origin+location.pathname+'#invite='+g.public_token}
-function message(g,reminder=false){return `Bonjour ${g.name},\n${reminder?'Petit rappel concernant votre invitation à la projection privée':'DDC a le plaisir de vous inviter à la projection privée'} de ${ev.title}.\n${ev.venue} — ${time(ev.doors)} (ouverture des portes).\nInvitation nominative : ${g.seats} personne(s).\n${ev.details}\nVotre invitation et confirmation de présence : ${link(g)}\nAu plaisir de vous accueillir.\nDDC`}
+function message(g,reminder=false){return `Bonjour ${g.name},\n${reminder?'Petit rappel concernant votre invitation à la projection privée':'DDC a le plaisir de vous inviter à la projection privée'} de ${ev.title}.\n${ev.venue} — ${ticketDate(ev.doors).replace(/^./,c=>c.toLocaleUpperCase('fr-FR'))}, ${ticketTime(ev.doors)} (ouverture des portes).\nInvitation nominative : ${g.seats} personne(s).\n${ev.details}\nVotre invitation et confirmation de présence : ${link(g)}\nAu plaisir de vous accueillir.\nDDC`}
 function phone(v){let s=String(v).replace(/\D/g,'');if(s.startsWith('00'))s=s.slice(2);if(s.startsWith('0')&&s.length===10)s='261'+s.slice(1);return s}
 function imgOK(s){return /^(data:image\/(png|jpeg|webp);base64,|https:\/\/)/i.test(s||'')}
 function qrData(token){let q=qrcode(0,'M');q.addData(token);q.make();return q.createDataURL(7,28)}
@@ -43,7 +43,7 @@ function exportCSV(){let data=guests.map(g=>({name:g.name,category:g.category,em
 function printList(){let w=window.open('','_blank');if(!w){toast('Autorise les fenêtres pop-up');return}w.document.write(`<!doctype html><html><head><title>Liste DDC</title><style>body{font:13px Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #aaa;padding:8px;text-align:left}</style></head><body><h1>${E(ev.title)} — Liste d’accueil</h1><p>${E(time(ev.doors))} · ${E(ev.venue)}</p><table><tr><th>Nom</th><th>Places</th><th>RSVP</th><th>Déjà entré</th><th>Pointage manuel</th></tr>${guests.map(g=>`<tr><td>${E(g.name)}</td><td>${g.seats}</td><td>${E(replies[g.rsvp])}</td><td>${used(g)}</td><td>□ ${g.seats===2?'□':''}</td></tr>`).join('')}</table><p>En cas de panne, utiliser une seule liste de secours et réconcilier les entrées avant de reprendre le scan.</p></body></html>`);w.document.close();w.focus();w.print()}
 function loadImage(src){return new Promise((res,rej)=>{let i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>rej(Error('Image indisponible'));i.src=src})}
 const ticketOfficial=t=>!t.is_test&&/^l[’' ]?[îi]le rouge$/i.test(String(t.title||'').trim());
-function ticketDate(v){return v?new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'Indian/Antananarivo'}).format(new Date(v)):''}
+function ticketDate(v){return v?new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Indian/Antananarivo'}).format(new Date(v)):''}
 function ticketTime(v){return v?new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Indian/Antananarivo',hourCycle:'h23'}).format(new Date(v)).replace(':','h'):''}
 function ticketProgramme(t){const d=String(t.details||'').trim();return ticketOfficial(t)&&(!d||d==='Projection privée · Discussion après le film · Networking informel')?'La projection sera suivie d’une courte discussion et d’un moment de networking pour échanger sur les projets en cours et à venir de chacun.':d;}
 function ticketWrap(x,text,width){let lines=[],line='';for(const word of String(text||'').split(/\s+/).filter(Boolean)){if(x.measureText(word).width>width){if(line){lines.push(line);line=''}let part='';for(const ch of word){if(part&&x.measureText(part+ch).width>width){lines.push(part);part=''}part+=ch}line=part;continue;}const next=line?line+' '+word:word;if(line&&x.measureText(next).width>width){lines.push(line);line=word}else line=next;}if(line)lines.push(line);return lines;}
@@ -61,7 +61,7 @@ async function ticketCanvas(t){
  const official=ticketOfficial(t);let y=770;
  y+=ticketText(x,t.title,left,y,width,124,100,48,'bold',white)+8;
  if(official){y+=ticketText(x,'un film de Robin Campillo',left,y,width,45,34,28,'500',soft)+22;}else y+=12;
- y+=ticketText(x,`Le ${ticketDate(t.doors)}, au ${t.venue||''}`,left,y,width,80,39,26,'bold',white)+7;
+ y+=ticketText(x,`${ticketDate(t.doors).replace(/^./,c=>c.toLocaleUpperCase('fr-FR'))}, au ${t.venue||''}`,left,y,width,80,39,26,'bold',white)+7;
  y+=ticketText(x,`Ouverture des portes à ${ticketTime(t.doors)}`,left,y,width,44,30,24,'500',white)+19;
  ticketText(x,ticketProgramme(t),left,y,width,Math.max(50,1190-y),28,20,'400',soft);
  x.fillStyle='#ffffff36';x.fillRect(left,1210,width,2);
